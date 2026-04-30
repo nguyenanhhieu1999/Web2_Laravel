@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Auth;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +12,24 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        
+        $middleware->redirectUsersTo(function () {
+            if (Auth::check()) {
+                return (Auth::user()->roles === 'admin') 
+                    ? route('admin.dashboard') 
+                    : route('site.home');
+            }
+            return route('site.home');
+        });
+
+        $middleware->appendToGroup('login-admin', [
+            \App\Http\Middleware\LoginAdmin::class,
+        ]);
+
+        $middleware->redirectTo(
+            guests: '/login',
+            users: '/'
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

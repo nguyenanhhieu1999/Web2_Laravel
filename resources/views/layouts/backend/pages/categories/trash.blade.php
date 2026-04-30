@@ -1,101 +1,107 @@
 <x-backend.layout>
-    <x-slot:title>Category Trash</x-slot:title>
+    <x-slot:title>Thùng rác</x-slot:title>
 
-    <div class="p-3 xl:p-6">
-        <div class="mt-1 mb-6 flex items-center justify-between">
-            <p class="text-xl font-bold uppercase">Thung rac the loai sach</p>
+    <div class="p-6">
+
+        <!-- HEADER -->
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                Danh mục đã xóa
+            </h2>
+
+            <a href="{{ route('admin.cate.index') }}"
+               class="inline-flex items-center gap-2 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg shadow transition">
+                Quay lại
+            </a>
         </div>
 
-        <form method="GET" action="">
-            <div class="flex gap-3">
-                <div class="flex flex-3">
-                    <input
-                        type="text"
-                        name="name"
-                        placeholder="Search category"
-                        class="w-full rounded-l-md bg-white px-4 py-2 text-black focus:outline-none"
-                        value="{{ request('name') }}"
-                    >
-                    <button class="rounded-r-md bg-orange-400 px-5 font-semibold text-black hover:bg-orange-500">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </button>
-                </div>
+        <!-- CARD -->
+        <div class="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
 
-                <div class="flex-1">
-                    <select name="status" class="w-full flex-1 rounded-lg border bg-white px-4 py-2" onchange="this.form.submit()">
-                        <option value="">Status</option>
-                        <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Inactive</option>
-                        <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>Active</option>
-                    </select>
-                </div>
-                <div class="h-6 self-center border-l border-black"></div>
-                <div>
-                    <select name="sort_by" class="w-full flex-1 rounded-lg border bg-white px-4 py-2" onchange="this.form.submit()">
-                        <option value="">Sap xep</option>
-                        <option value="asc" {{ request('sort_by') == 'asc' ? 'selected' : '' }}>Ten tang dan</option>
-                        <option value="desc" {{ request('sort_by') == 'desc' ? 'selected' : '' }}>Ten giam dan</option>
-                    </select>
-                </div>
-                <a href="{{ route('cate.trash') }}" class="self-center rounded-lg bg-white px-4 py-2">Reset</a>
-            </div>
-        </form>
+            <table class="w-full text-sm text-gray-700">
 
-        <div class="flex-auto">
-            <div class="overflow-x-auto">
-                <table class="mt-3 w-full border-collapse rounded-lg bg-white">
-                    <thead>
-                        <tr>
-                            <th class="px-3 py-1 text-center">ID</th>
-                            <th class="px-3 py-1 text-left">Image</th>
-                            <th class="px-3 py-1 text-center">Category Name</th>
-                            <th class="px-3 py-1 text-center">Slug</th>
-                            <th class="px-3 py-1 text-center">Parent ID</th>
-                            <th class="px-3 py-1 text-center">Sort Order</th>
-                            <th class="px-3 py-1 text-center whitespace-nowrap">Status</th>
-                            <th class="px-3 py-1 text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($cates as $cate)
-                            <tr class="border-t border-gray-200 text-center hover:bg-gray-50">
-                                <td class="px-1 py-3">{{ $cate->id }}</td>
-                                <td class="w-[10%] px-1 py-3">
-                                    @if ($cate->image)
-                                        <img src="{{ $cate->image }}" alt="{{ $cate->name }}" class="h-14 w-14 rounded object-cover">
-                                    @else
-                                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded bg-gray-100 text-gray-400">
-                                            <i class="fa-solid fa-book-open"></i>
-                                        </div>
-                                    @endif
-                                </td>
-                                <td class="px-1 py-3">{{ $cate->name }}</td>
-                                <td class="px-1 py-3">{{ $cate->slug }}</td>
-                                <td class="px-1 py-3">{{ $cate->parent_id }}</td>
-                                <td class="px-1 py-3">{{ $cate->sort_order }}</td>
-                                <td class="px-1 py-3">{{ $cate->status }}</td>
-                                <td class="align-middle px-1 py-3">
-                                    <div class="flex flex-nowrap gap-2">
-                                        <div class="rounded-lg p-3 text-sm shadow hover:bg-gray-100">
-                                            <a href="#"><i class="fa-solid fa-arrows-rotate"></i><span class="ml-1 hidden xl:inline">Khoi phuc</span></a>
-                                        </div>
-                                        <div class="rounded-lg p-3 text-sm text-red-500 shadow hover:bg-gray-100">
-                                            <a href="#"><i class="fa-solid fa-trash"></i></a>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td class="p-6 text-center" colspan="8">Danh sach the loai trong thung rac rong</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                <!-- HEAD -->
+                <thead class="bg-gray-100 text-gray-600 uppercase text-xs">
+                    <tr>
+                        <th class="p-3 text-center">#</th>
+                        <th class="p-3 text-left">Tên</th>
+                        <th class="p-3 text-center">Trạng thái</th>
+                        <th class="p-3 text-center">Chức năng</th>
+                    </tr>
+                </thead>
+
+                <!-- BODY -->
+                <tbody class="divide-y">
+
+                    @forelse($cates as $item)
+                    <tr class="hover:bg-gray-50 transition">
+
+                        <!-- ID -->
+                        <td class="p-3 text-center font-medium">
+                            {{ $item->id }}
+                        </td>
+
+                        <!-- NAME -->
+                        <td class="p-3 font-semibold text-gray-800">
+                            {{ $item->name }}
+                        </td>
+
+                        <!-- STATUS -->
+                        <td class="p-3 text-center">
+                            <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-600 font-medium">
+                                Đã xóa
+                            </span>
+                        </td>
+
+                        <!-- ACTION -->
+                        <td class="p-3 text-center">
+                            <div class="flex justify-center gap-2">
+                        
+                                {{-- RESTORE --}}
+                                <form action="{{ route('admin.cate.restore', $item->id) }}" method="POST">
+                                    @csrf
+                                    <button
+                                        class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-lg text-sm shadow transition">
+                                        Restore
+                                    </button>
+                                </form>
+                        
+                                {{-- FORCE DELETE --}}
+                                <form action="{{ route('admin.cate.forceDelete', $item->id) }}" method="POST"
+                                      onsubmit="return confirm('Xóa vĩnh viễn? Không thể khôi phục!')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button
+                                        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg text-sm shadow">
+                                        Xóa
+                                    </button>
+                                </form>
+                        
+                            </div>
+                        </td>
+
+                        
+
+                    </tr>
+                    @empty
+
+                    <!-- EMPTY -->
+                    <tr>
+                        <td colspan="4" class="text-center py-10 text-gray-400">
+                            Không có dữ liệu trong thùng rác
+                        </td>
+                    </tr>
+
+                    @endforelse
+
+                </tbody>
+            </table>
         </div>
 
+        <!-- PAGINATION -->
         <div class="mt-4">
             {{ $cates->links() }}
         </div>
+
     </div>
 </x-backend.layout>

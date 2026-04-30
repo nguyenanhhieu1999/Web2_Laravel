@@ -19,8 +19,7 @@ return new class extends Migration
 
             $table->unsignedInteger('sort_order')->default(1);
 
-            $table->enum('position', ['slideshow', 'advertise'])
-                  ->default('slideshow');
+            $table->enum('position', ['slideshow', 'advertise'])->default('slideshow');
 
             $table->text('description')->nullable();
 
@@ -30,7 +29,7 @@ return new class extends Migration
 
             $table->unsignedInteger('updated_by')->nullable();
 
-            $table->unsignedTinyInteger('status')->default(2);
+            $table->unsignedTinyInteger('status')->default(1);;
             $table->softDeletes();
             $table->timestamps();
         });

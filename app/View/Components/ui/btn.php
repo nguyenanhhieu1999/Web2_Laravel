@@ -8,16 +8,20 @@ use Illuminate\View\Component;
 
 class btn extends Component
 {
-    public $content,$url,$bgcolor;
+    public $content;
+    public $url;
+    public $bgcolor;
+    public $textcolor;
+
     /**
      * Create a new component instance.
      */
-    public function __construct($url="",$content="",$bgcolor="bg-orange-400")
+    public function __construct($url = "#", $content = "Button", $bgcolor = "bg-orange-400", $textcolor = "text-white")
     {
-        //
-        $this->bgcolor=$bgcolor;
-        $this->url=$url;
-        $this->content=$content;
+        $this->content = $content;
+        $this->url = $url;
+        $this->bgcolor = $bgcolor;
+        $this->textcolor = $textcolor;
     }
 
     /**

@@ -7,7 +7,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Banner extends Model
 {
-    //
-    protected $table = 'banner';
     use SoftDeletes;
+
+    protected $table = 'banner';
+
+    protected $fillable = [
+        'name',
+        'link',
+        'position',
+        'description',
+        'image',
+        'status'
+    ];
 }

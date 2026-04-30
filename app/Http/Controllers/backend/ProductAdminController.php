@@ -1,181 +1,158 @@
 <?php
 
-namespace App\Http\Controllers\backend;
+namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Product;
-use App\Models\Brand;
 use App\Models\Category;
-use App\Http\Requests\StoreProductRequest;
+use App\Models\Brand;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 
 class ProductAdminController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        //
-        $query= Product::query();
-        $query->with(['category:id,name','brand:id,name']);
-        $query->select('id','name','slug','image','price_buy','category_id','brand_id','created_at','qty','status');
-        $query->whereNull('deleted_at');
-        if($request->filled('name')){
-            $query->where([ ['name','like','%'.$request->input('name').'%'],
-                            ['slug','like','%'.$request->input('name').'%']]);
+        $query = Product::query()->latest();
+
+        // SEARCH NAME
+        if ($request->filled('name')) {
+            $query->where('name', 'like', '%' . $request->name . '%');
         }
 
-        if($request->filled('brand_id')){
-            $query->where('brand_id',$request->input('brand_id'));
+        // STATUS FILTER
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
         }
 
-        if($request->filled('cat_id')){
-            $query->where('category_id',$request->input('cat_id'));
+        // CATEGORY FILTER
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
         }
 
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'price_asc':
-                    $query->orderBy('price_buy','asc');
-                    break;
-                case 'price_desc':
-                    $query->orderBy('price_buy','desc');
-                    break;
-                case 'name_asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'name_desc':
-                    $query->orderBy('name','desc');
-                    break;
-                default:
-                    $query->orderBy('id','asc');
-                    break;
-            }
+        // BRAND FILTER
+        if ($request->filled('brand_id')) {
+            $query->where('brand_id', $request->brand_id);
         }
-        $products=$query->paginate(5)->withQueryString();
 
-        $brands=Brand::select('id','name')->get();
-        $cats=Category::select('id','name')->get();
+        $products = $query->paginate(5)->withQueryString();
 
-
-        return view('layouts.backend.pages.product.index',compact('products','brands','cats'));
+        return view('layouts.backend.pages.products.index', [
+            'products' => $products,
+            'product' => null,
+            'categories' => Category::all(),
+            'brands' => Brand::all(),
+            'trash' => Product::onlyTrashed()->latest()->paginate(5),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-        $brands=Brand::select('id','name')->get();
-        $cats=Category::select('id','name')->get();
-        return view("layouts.backend.pages.product.create",compact('brands','cats'));
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreProductRequest $request)
     {
-        //
-        $product = new Product();
-        $slug = Str::of($request->name)->slug('-');
-        $product->name=$request->name;
-        $product->slug=$slug;
+        $data = $request->validated();
+        $data['slug'] = Str::slug($data['name']);
+        $data['created_by'] = auth()->id() ?? 1;
+        $data['status'] = $data['status'] ?? 1;
 
-        if($request->has("image")){
-            $file = $request->file("image");
-            $filename = $slug.'_'.$file->getClientOriginalName();
-            $path= $file->storeAs('products',$filename,'public');
-            $product->image=$path;
+        // IMAGE
+        if ($request->hasFile('image')) {
+            $data['image'] = basename(
+                $request->file('image')->store('products', 'public')
+            );
         }
-        $product->brand_id=$request->brand_id;
-        $product->category_id=$request->category_id;
-        $product->price_buy=$request->price_buy;
 
-        $product->qty=$request->qty;
-        if($request->has("description")){
-            $product->description=$request->description;
-        }
-        // $product->created_by=Auth::id()??1;
-        $product->status=$request->status;
-        $product->created_at=date('Y-m-d H:i:s');
-        $product->save();
-        return redirect()-> route("product.index");
+        Product::create($data);
+
+        return back()->with('success', 'Thêm sản phẩm thành công');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit($id)
     {
-        //
+        return view('layouts.backend.pages.products.index', [
+            'product' => Product::findOrFail($id),
+            'products' => Product::latest()->paginate(5),
+            'categories' => Category::all(),
+            'brands' => Brand::all(),
+            'trash' => Product::onlyTrashed()->paginate(5),
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(UpdateProductRequest $request, $id)
     {
-        //
-        $product = Product::findOrFail($id);
-        $brands=Brand::select('id','name')->get();
-        $cats=Category::select('id','name')->get();
-
-        return view('layouts.backend.pages.product.edit',compact('product','brands','cats'));
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
         $product = Product::findOrFail($id);
 
-        $product->delete();
+        $data = $request->validated();
 
-        return redirect()->route('product.trash');
-    }
-
-    public function trash(Request $request)
-    {
-        //
-        $query=Product::onlyTrashed();
-        $query->with(['category:id,name','brand:id,name']);
-        $query->select('id','name','slug','image','price_buy','category_id','brand_id','created_at','qty','status');
-
-        if($request->filled('name')){
-            $query->where([ ['name','like','%'.$request->input('name').'%'],
-                            ['slug','like','%'.$request->input('name').'%']]);
+        // FIX PRICE LOGIC
+        if ($data['price_sale'] >= $data['price_buy']) {
+            $data['price_sale'] = null;
         }
 
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'name_asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'name_desc':
-                    $query->orderBy('name','desc');
-                    break;
-                default:
-                    $query->orderBy('created_at','desc');
-                    break;
+        $data['slug'] = Str::slug($data['name']);
+        $data['updated_by'] = auth()->id() ?? 1;
+
+        // IMAGE UPDATE
+        if ($request->hasFile('image')) {
+
+            if ($product->image) {
+                Storage::disk('public')->delete('products/' . $product->image);
             }
+
+            $data['image'] = basename(
+                $request->file('image')->store('products', 'public')
+            );
         }
-        $products=$query->paginate(5)->withQueryString();
-        return view('layouts.backend.pages.product.trash',compact('products'));
+
+        $product->update($data);
+
+        return redirect()->route('admin.product.index')
+            ->with('success', 'Cập nhật thành công');
+    }
+
+    public function destroy($id)
+    {
+        Product::findOrFail($id)->delete();
+
+        return back()->with('success', 'Đã đưa vào thùng rác');
+    }
+
+    public function trash()
+    {
+        return view('layouts.backend.pages.products.trash', [
+            'products' => Product::onlyTrashed()->latest()->paginate(5)
+        ]);
+    }
+
+    public function restore($id)
+    {
+        Product::onlyTrashed()->findOrFail($id)->restore();
+
+        return back()->with('success', 'Khôi phục thành công');
+    }
+
+    public function forceDelete($id)
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+
+        if ($product->image) {
+            Storage::disk('public')->delete('products/' . $product->image);
+        }
+
+        $product->forceDelete();
+
+        return back()->with('success', 'Xóa vĩnh viễn thành công');
+    }
+
+    public function status($id)
+    {
+        $product = Product::findOrFail($id);
+
+        $product->update([
+            'status' => !$product->status
+        ]);
+
+        return back()->with('success', 'Cập nhật trạng thái thành công');
     }
 }

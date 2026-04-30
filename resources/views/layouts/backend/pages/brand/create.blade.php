@@ -1,139 +1,97 @@
-<x-backend.layout>
-    <x-slot:title>Create Author</x-slot:title>
+<div class="bg-white p-5 rounded-xl shadow h-full">
 
-    <div class="p-3 xl:p-6">
-        <div class="mb-6 flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-sm text-gray-500">
-                <a href="{{ route('brand.index') }}" class="transition hover:text-orange-500">
-                    <i class="fa-solid fa-arrow-left"></i>
-                </a>
-                <span>Tác Giả</span>
-                <span>/</span>
-                <span>Thêm Tác Giả</span>
-            </div>
-            <h1 class="text-2xl font-bold capitalize text-gray-800">Thêm tác giả mới</h1>
+    <!-- TITLE -->
+    <h2 class="font-semibold mb-5 text-lg border-b pb-2">
+        {{ isset($brand) ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu' }}
+    </h2>
+
+    <!-- FORM -->
+    <form method="POST"
+          action="{{ isset($brand) ? route('admin.brand.update',$brand->id) : route('admin.brand.store') }}"
+          enctype="multipart/form-data"
+          class="space-y-4">
+
+        @csrf
+        @if(isset($brand)) @method('PUT') @endif
+
+        <!-- NAME -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Tên thương hiệu</label>
+            <input type="text" name="name"
+                   value="{{ old('name', $brand->name ?? '') }}"
+                   placeholder="Nhập tên thương hiệu..."
+                   class="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+
+            @error('name')
+                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
-        <form
-            method="POST"
-            action="{{ route('brand.store') }}"
-            enctype="multipart/form-data"
-            class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 xl:p-7"
-        >
-            @csrf
+        <!-- IMAGE -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Hình ảnh</label>
+            <input type="file" name="image"
+                   class="w-full border rounded-md px-3 py-2 bg-white">
 
-            <div class="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-                <div class="space-y-5">
-                    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                        <div class="flex aspect-[3/4] items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white text-center text-gray-400">
-                            <div>
-                                <i class="fa-solid fa-feather-pointed text-5xl"></i>
-                                <p class="mt-3 text-sm font-medium">Preview image</p>
-                            </div>
-                        </div>
-                    </div>
+            @if(isset($brand) && $brand->image)
+                <img src="{{ asset('storage/brands/'.$brand->image) }}"
+                     class="mt-2 w-20 h-20 object-cover rounded shadow">
+            @endif
 
-                    <div>
-                        <label for="image" class="mb-2 block text-sm font-semibold text-gray-700">Upload image</label>
-                        <input
-                            id="image"
-                            name="image"
-                            type="file"
-                            class="block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-medium file:text-orange-600 hover:file:bg-orange-200"
-                        >
-                    </div>
-                </div>
+            @error('image')
+                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+            @enderror
+        </div>
 
-                <div class="space-y-5">
-                    <div class="grid gap-5 md:grid-cols-2">
-                        <div>
-                            <label for="name" class="mb-2 block text-sm font-semibold text-gray-700">
-                                Author Name <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="name"
-                                name="name"
-                                type="text"
-                                value="{{ old('name') }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="Enter author name"
-                            >
-                        </div>
+        <!-- DESCRIPTION -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Mô tả</label>
+            <textarea name="description"
+                      rows="3"
+                      placeholder="Nhập mô tả..."
+                      class="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">{{ old('description', $brand->description ?? '') }}</textarea>
 
-                        <div>
-                            <label for="slug" class="mb-2 block text-sm font-semibold text-gray-700">
-                                Slug <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="slug"
-                                name="slug"
-                                type="text"
-                                value="{{ old('slug') }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="enter-author-slug"
-                            >
-                        </div>
-                    </div>
+            @error('description')
+                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+            @enderror
+        </div>
 
-                    <div class="grid gap-5 md:grid-cols-2">
-                        <div>
-                            <label for="sort_order" class="mb-2 block text-sm font-semibold text-gray-700">Sort Order</label>
-                            <input
-                                id="sort_order"
-                                name="sort_order"
-                                type="number"
-                                value="{{ old('sort_order', 0) }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="0"
-                            >
-                        </div>
+        <!-- STATUS -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Trạng thái</label>
+            <select name="status"
+                    class="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
 
-                        <div>
-                            <label class="mb-2 block text-sm font-semibold text-gray-700">Status</label>
-                            <label class="mt-3 inline-flex cursor-pointer items-center gap-3">
-                                <span class="relative inline-flex h-7 w-14 items-center rounded-full bg-emerald-500">
-                                    <input type="hidden" name="status" value="0">
-                                    <input
-                                        type="checkbox"
-                                        name="status"
-                                        value="1"
-                                        class="peer sr-only"
-                                        {{ old('status', 1) ? 'checked' : '' }}
-                                    >
-                                    <span class="absolute left-1 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-7"></span>
-                                </span>
-                                <span class="font-medium text-gray-700">Active</span>
-                            </label>
-                        </div>
-                    </div>
+                <option value="1" {{ old('status', $brand->status ?? '') == 1 ? 'selected' : '' }}>
+                    Hiển thị
+                </option>
 
-                    <div>
-                        <label for="description" class="mb-2 block text-sm font-semibold text-gray-700">Description</label>
-                        <textarea
-                            id="description"
-                            name="description"
-                            rows="6"
-                            class="w-full rounded-2xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                            placeholder="Write a short author description"
-                        >{{ old('description') }}</textarea>
-                    </div>
-                </div>
-            </div>
+                <option value="0" {{ old('status', $brand->status ?? '') == 0 ? 'selected' : '' }}>
+                    Ẩn
+                </option>
 
-            <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-6">
-                <button
-                    type="submit"
-                    class="rounded-xl bg-orange-400 px-6 py-3 font-semibold text-white transition hover:bg-orange-500 capitalize"
-                >
-                    Thêm mới tác giả
-                </button>
-                <a
-                    href="{{ route('brand.index') }}"
-                    class="rounded-xl border border-gray-200 bg-white px-6 py-3 font-semibold text-gray-600 transition hover:bg-gray-50"
-                >
-                    Hủy Bỏ
+            </select>
+
+            @error('status')
+                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <!-- BUTTON -->
+        <div class="pt-2 flex gap-2">
+            <button
+                class="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-md font-medium transition">
+                {{ isset($brand) ? 'Cập nhật' : 'Thêm thương hiệu' }}
+            </button>
+
+            @if(isset($brand))
+                <a href="{{ route('admin.brand.index') }}"
+                   class="w-full text-center bg-gray-400 hover:bg-gray-500 text-white py-2 rounded-md">
+                    Hủy
                 </a>
-            </div>
-        </form>
-    </div>
-</x-backend.layout>
+            @endif
+        </div>
+
+    </form>
+
+</div>

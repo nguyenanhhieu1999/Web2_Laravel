@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Contact extends Model
 {
-    use SoftDeletes;
     protected $table = 'contact';
+    
+    public $timestamps = false; 
+
+    protected $fillable = [
+        'user_id', 'name', 'email', 'phone', 'title', 'content', 'replay_id', 'status', 'created_at'
+    ];
 }

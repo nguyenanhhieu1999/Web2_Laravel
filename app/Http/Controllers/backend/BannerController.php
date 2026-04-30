@@ -1,140 +1,117 @@
 <?php
 
-namespace App\Http\Controllers\backend;
+namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Banner;
 use Illuminate\Http\Request;
+use App\Models\Banner;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use App\Http\Requests\StoreBannerRequest;
+use App\Http\Requests\UpdateBannerRequest;
 
 class BannerController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function index()
     {
-        //
-        $query = Banner::query();
-        $query->select('id','name','description','link','sort_order','position','image','status');
-        $query->whereNull('deleted_at');
+        $banners = Banner::latest()->paginate(5);
 
-        if($request->filled('name')){
-            $query->where('name','like','%'.$request->input('name').'%');
+        return view('layouts.backend.pages.banner.index', [
+            'banners' => $banners,
+            'banner' => null,
+        ]);
+    }
+
+    public function store(StoreBannerRequest $request)
+    {
+        $data = $request->validated();
+
+        $data['slug'] = Str::slug($data['name']);
+        $data['created_by'] = auth()->id() ?? 1;
+        $data['status'] = $data['status'] ?? 1;
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('banners', 'public');
         }
 
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'name_asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'name_desc':
-                    $query->orderBy('name','desc');
-                    break;
-                case 'sort_order_asc':
-                    $query->orderBy('sort_order','asc');
-                    break;
-                case 'sort_order_desc':
-                    $query->orderBy('sort_order','desc');
-                    break;
-                default:
-                    $query->orderBy('created_at','desc');
-                    break;
-            }
-        }
-        $banners=$query->paginate(5)->withQueryString();
-        return view('layouts.backend.pages.banner.index',compact('banners'));
+        Banner::create($data);
+
+        return back()->with('success', 'Thêm banner thành công');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function edit($id)
     {
-        //
-        return view("layouts.backend.pages.banner.create");
+        return view('layouts.backend.pages.banner.index', [
+            'banner' => Banner::findOrFail($id),
+            'banners' => Banner::latest()->paginate(5),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function update(UpdateBannerRequest $request, $id)
     {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-        $banner = Banner::findOrFail($id);
-        return view('layouts.backend.pages.banner.edit', compact('banner'));
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
         $banner = Banner::findOrFail($id);
 
-        $banner->delete();
+        $data = $request->validated();
+        $data['updated_by'] = auth()->id() ?? 1;
 
-        return redirect()->route('banner.trash');
+        if ($request->hasFile('image')) {
+
+            // XÓA ẢNH CŨ (đúng chuẩn)
+            if ($banner->image) {
+                Storage::disk('public')->delete($banner->image);
+            }
+
+            // LƯU ẢNH MỚI (giữ nguyên path)
+            $data['image'] = $request->file('image')->store('banners', 'public');
+        }
+
+        $banner->update($data);
+
+        return back()->with('success', 'OK');
     }
 
-    public function trash(Request $request){
-        $query = Banner::onlyTrashed()->select('id','name','description','link','sort_order','position','image','status');
+    public function destroy($id)
+    {
+        Banner::findOrFail($id)->delete();
 
-        if($request->filled('name')){
-            $query->where('name','like','%'.$request->input('name').'%');
+        return back()->with('success', 'Đưa vào thùng rác');
+    }
+
+    public function trash()
+    {
+        return view('layouts.backend.pages.banner.trash', [
+            'banners' => Banner::onlyTrashed()->latest()->paginate(5)
+        ]);
+    }
+
+    public function restore($id)
+    {
+        Banner::onlyTrashed()->findOrFail($id)->restore();
+
+        return back()->with('success', 'Khôi phục thành công');
+    }
+
+    public function forceDelete($id)
+    {
+        $banner = Banner::onlyTrashed()->findOrFail($id);
+
+        if ($banner->image) {
+            Storage::disk('public')->delete($banner->image);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
+        $banner->forceDelete();
 
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'name_asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'name_desc':
-                    $query->orderBy('name','desc');
-                    break;
-                case 'sort_order_asc':
-                    $query->orderBy('sort_order','asc');
-                    break;
-                case 'sort_order_desc':
-                    $query->orderBy('sort_order','desc');
-                    break;
-                default:
-                    $query->orderBy('created_at','desc');
-                    break;
-            }
-        }
+        return back()->with('success', 'Xóa vĩnh viễn thành công');
+    }
 
-        $banners = $query->paginate(5)->withQueryString();
-        return view('layouts.backend.pages.banner.trash', compact('banners'));
+    public function status($id)
+    {
+        $banner = Banner::findOrFail($id);
+
+        $banner->update([
+            'status' => !$banner->status
+        ]);
+
+        return back()->with('success', 'Cập nhật trạng thái');
     }
 }

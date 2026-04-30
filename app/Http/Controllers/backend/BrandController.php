@@ -1,130 +1,133 @@
 <?php
-
-namespace App\Http\Controllers\backend;
+namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
 use App\Models\Brand;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Request;
+use App\Http\Requests\StoreBrandRequest;
+use App\Http\Requests\UpdateBrandRequest;
 
 class BrandController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        //
-        $query = Brand::query();
-        $query->select('id','name','description','image','status','slug');
-        $query->whereNull('deleted_at');
+        $query = Brand::query()->latest();
 
-        if($request->filled('name')){
-            $query->where('name','like','%'.$request->input('name').'%')
-            ->orwhere('slug','like','%'.$request->input('name').'%');
+        // SEARCH
+        if ($request->filled('name')) {
+            $query->where('name', 'like', '%' . $request->name . '%');
         }
 
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'desc':
-                    $query->orderBy('name','desc');
-                    break;
-                default:
-                    $query->orderBy('created_at','desc');
-                    break;
-            }
-        }
-        $brands=$query->paginate(5)->withQueryString();
-        return view('layouts.backend.pages.brand.index',compact('brands'));
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-        return view("layouts.backend.pages.brand.create");
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $brand = Brand::findOrFail($id);
-        return view('layouts.backend.pages.brand.edit', compact('brand'));
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
-        $brand = Brand::findOrFail($id);
-
-        $brand->delete();
-
-        return redirect()->route('brand.trash');
-    }
-
-    public function trash(Request $request){
-        $query = Brand::onlyTrashed()->select('id', 'name', 'description', 'image', 'status', 'slug', 'deleted_at');
-
-        if($request->filled('name')){
-            $query->where([ ['name','like','%'.$request->input('name').'%'],
-                            ['slug','like','%'.$request->input('name').'%']]);
-        }
-
+        // STATUS
         if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
-
-        if($request->filled('sort_by')){
-            $sort=$request->input('sort_by');
-            switch($sort){
-                case 'asc':
-                    $query->orderBy('name','asc');
-                    break;
-                case 'desc':
-                    $query->orderBy('name','desc');
-                    break;
-                default:
-                    $query->orderBy('created_at','desc');
-                    break;
-            }
+            $query->where('status', $request->status);
         }
 
         $brands = $query->paginate(5)->withQueryString();
-        return view('layouts.backend.pages.brand.trash', compact('brands'));
+
+        return view('layouts.backend.pages.brand.index', [
+            'brands' => $brands,
+            'brand' => null,
+            'trash' => Brand::onlyTrashed()->latest()->paginate(5),
+        ]);
+    }
+
+    public function store(StoreBrandRequest $request)
+    {
+        $data = $request->validated();
+
+        $data['slug'] = Str::slug($data['name']);
+        $data['status'] = $data['status'] ?? 1;
+
+        if ($request->hasFile('image')) {
+            $data['image'] = basename(
+                $request->file('image')->store('brands', 'public')
+            );
+        }
+
+        Brand::create($data);
+
+        return redirect()->route('admin.brand.index')
+            ->with('success', 'Thêm thương hiệu thành công');
+    }
+
+    public function edit($id)
+    {
+        return view('layouts.backend.pages.brand.index', [
+            'brand' => Brand::findOrFail($id),
+            'brands' => Brand::latest()->paginate(5),
+            'trash' => Brand::onlyTrashed()->paginate(5),
+        ]);
+    }
+
+    public function update(UpdateBrandRequest $request, $id)
+    {
+        $brand = Brand::findOrFail($id);
+        $data = $request->validated();
+
+        $data['slug'] = Str::slug($data['name']);
+
+        if ($request->hasFile('image')) {
+
+            if ($brand->image) {
+                Storage::disk('public')->delete('brands/' . $brand->image);
+            }
+
+            $data['image'] = basename(
+                $request->file('image')->store('brands', 'public')
+            );
+        }
+
+        $brand->update($data);
+
+        return redirect()->route('admin.brand.index')
+            ->with('success', 'Cập nhật thành công');
+    }
+
+    public function destroy($id)
+    {
+        Brand::findOrFail($id)->delete();
+
+        return back()->with('success', 'Đã đưa vào thùng rác');
+    }
+
+    public function trash()
+    {
+        return view('layouts.backend.pages.brand.trash', [
+            'brands' => Brand::onlyTrashed()->latest()->paginate(5)
+        ]);
+    }
+
+    public function restore($id)
+    {
+        Brand::onlyTrashed()->findOrFail($id)->restore();
+
+        return back()->with('success', 'Khôi phục thành công');
+    }
+
+    public function forceDelete($id)
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
+
+        if ($brand->image) {
+            Storage::disk('public')->delete('brands/' . $brand->image);
+        }
+
+        $brand->forceDelete();
+
+        return back()->with('success', 'Xóa vĩnh viễn thành công');
+    }
+
+    public function status($id)
+    {
+        $brand = Brand::findOrFail($id);
+
+        $brand->update([
+            'status' => !$brand->status
+        ]);
+
+        return back()->with('success', 'Cập nhật trạng thái thành công');
     }
 }

@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
-    //
-    protected $table = 'order';
-    use SoftDeletes;
+    
+    protected $table = 'order'; 
 
-    public function orderdetails()
-{
-    return $this->hasMany(OrderDetail::class);
-}
+    public $timestamps = false; 
+
+    protected $fillable = [
+        'user_id', 'name', 'phone', 'email', 'address', 'note', 'created_at', 'status'
+    ];
 }

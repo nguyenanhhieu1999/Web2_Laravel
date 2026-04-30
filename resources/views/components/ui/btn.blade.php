@@ -1,4 +1,18 @@
-<div class="rounded-lg {{$bgcolor}} p-3 text-center my-3 whitespace-nowrap">
-    <a href="{{ $url }}"><p class="truncate">{{ $content }}</p></a>
-</div>
+@props([
+    'content',
+    'href' => null
+])
 
+@php
+    $classes = 'bg-green-500 hover:bg-orange-600 text-white py-2 px-4 rounded-lg text-center transition-all duration-300 active:scale-95 block font-semibold';
+@endphp
+
+@if($href && $href !== '#')
+    <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>
+        {{ $content }}
+    </a>
+@else
+    <button {{ $attributes->merge(['class' => $classes]) }}>
+        {{ $content }}
+    </button>
+@endif

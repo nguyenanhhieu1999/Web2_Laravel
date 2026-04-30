@@ -1,39 +1,35 @@
 <?php
 
 namespace App\Http\Requests;
-
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            //
-            'name' => 'required|string|max:1000|unique:products,name',
+            'name' => [
+                'required',
+                'string',
+                'max:1000',
+                Rule::unique('products', 'name')->ignore($this->route('id')),
+            ],
 
-            'image'=> 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
 
             'category_id' => 'required|integer|exists:categories,id',
 
-            'brand_id'=> 'required|integer|exists:brand,id',
+            'brand_id' => 'required|integer|exists:brand,id',
 
-            'price_buy'=>'required|numeric|min:0',
+            'price_buy' => 'required|numeric|min:0',
 
-            'price_sale'=>'nullable|numeric|min:0|lte:price_buy',
+            'price_sale' => 'nullable|numeric|min:0|lt:price_buy',
 
             'qty' => 'required|integer|min:0',
 
@@ -41,8 +37,8 @@ class StoreProductRequest extends FormRequest
 
             'description' => 'nullable|string',
 
-            'status' => 'required|integer|in:1,2',
-            ];
+            'status' => 'required|integer|in:0,1',
+        ];
     }
 
     public function messages(): array
@@ -52,11 +48,11 @@ class StoreProductRequest extends FormRequest
             'numeric' => ':attribute phải là số',
             'integer' => ':attribute phải là số nguyên',
             'image' => ':attribute phải là hình ảnh',
-            'mimes' => ':attribute phải là định dạng jpg, jpeg, png, webp',
+            'mimes' => ':attribute phải là jpg, jpeg, png, webp',
             'max' => ':attribute vượt quá kích thước cho phép',
             'exists' => ':attribute không tồn tại',
             'unique' => ':attribute đã tồn tại',
-            'lte' => ':attribute phải nhỏ hơn hoặc bằng price_buy',
+            'price_sale.lte' => 'Giá khuyến mãi phải nhỏ hơn hoặc bằng giá nhập',
         ];
     }
 
@@ -68,7 +64,7 @@ class StoreProductRequest extends FormRequest
             'name' => 'Tên sản phẩm',
             'price_buy' => 'Giá nhập',
             'price_sale' => 'Giá khuyến mãi',
-            'image' => 'File tải',
+            'image' => 'Hình ảnh',
             'qty' => 'Số lượng',
             'detail' => 'Chi tiết',
             'description' => 'Mô tả',

@@ -1,111 +1,163 @@
 <?php
 
-use App\Http\Controllers\backend\BannerController;
-use App\Http\Controllers\backend\BrandController;
-use App\Http\Controllers\backend\ContactController as ContactAdminController;
-use App\Http\Controllers\backend\MenuController;
-use App\Http\Controllers\backend\OrderController;
-use App\Http\Controllers\backend\PostController;
-use App\Http\Controllers\backend\TopicController;
-use App\Http\Controllers\backend\UserController as UserAdminController;
 use Illuminate\Support\Facades\Route;
-//FrontEndImports
-    use App\Http\Controllers\frontend\HomeController;
-    use App\Http\Controllers\frontend\ProductController;
-    use App\Http\Controllers\frontend\ContactController;
-    use App\Http\Controllers\frontend\CartController;
-    use App\Http\Controllers\frontend\UserController;
-//BackEndImports
-    use App\Http\Controllers\backend\DashboardController;
-    use App\Http\Controllers\backend\ProductAdminController;
-    use App\Http\Controllers\backend\CategoriesController;
 
+// Controllers Frontend
+use App\Http\Controllers\frontend\HomeController;
+use App\Http\Controllers\frontend\ProductController;
+use App\Http\Controllers\frontend\ContactController;
+use App\Http\Controllers\frontend\CartController;
+use App\Http\Controllers\frontend\UserController;
 
-//FrontEndRoutes
-    //Home-Trang chủ
+// Controllers Backend
+use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\CategoriesController;
+use App\Http\Controllers\Backend\ProductAdminController;
+use App\Http\Controllers\Backend\BrandController;
+use App\Http\Controllers\Backend\BannerController;
+use App\Http\Controllers\Backend\ContactAdminController;
+use App\Http\Controllers\Backend\MenuController;
+use App\Http\Controllers\Backend\OrderController;
+use App\Http\Controllers\Backend\PostController;
+use App\Http\Controllers\Backend\TopicController;
+use App\Http\Controllers\Backend\UserAdminController;
 
-        Route::get('/', [HomeController::class,'index'])->name('site.home');
-        Route::redirect('/home', '/phghuy_ltw2/public');
+/*
+|--------------------------------------------------------------------------
+| FRONTEND ROUTES (Giao diện người dùng)
+|--------------------------------------------------------------------------
+*/
 
-        //Product-Sản Phẩm
+// Trang chủ
+Route::get('/', [HomeController::class, 'index'])->name('site.home');
 
-        Route::get('product', [ProductController::class,'index'])->name('site.product.index');
-        Route::get('/product/{slug}', [ProductController::class,'detail'])->name('site.product.detail');
+// Sản phẩm
+Route::get('product', [ProductController::class, 'index'])->name('site.product.index');
+Route::get('san-pham/{slug}', [ProductController::class, 'detail'])->name('site.product.detail');
+Route::get('san-pham/modal/{id}', [ProductController::class, 'modal'])->name('site.product.modal');
+Route::get('products/filter/{category}', [ProductController::class, 'filterByCategory']);
 
-        //Contact-Liên hệ
+// Route tìm kiếm sản phẩm
+Route::get('tim-kiem', [ProductController::class, 'search'])->name('site.product.search');
 
-        Route::get('contact',[ContactController::class,'index'])->name('site.contact.index');
-        Route::post('contact',[ContactController::class,'store'])->name('site.contact.store');
+// Liên hệ
+Route::get('contact', [ContactController::class, 'index'])->name('site.contact.index');
+Route::post('contact/submit', [ContactController::class, 'store'])->name('site.contact.store');
 
-        //Cart- Giỏ hàng
+// Giỏ hàng
+Route::prefix('cart')->as('site.cart.')->group(function () {
+    Route::get('/', [CartController::class, 'index'])->name('index');
+    Route::get('add/{id}', [CartController::class, 'add'])->name('add');
+    Route::patch('update', [CartController::class, 'update'])->name('update');  
+    Route::delete('remove', [CartController::class, 'destroy'])->name('remove');
+    Route::post('checkout', [CartController::class, 'checkout'])->name('checkout');
+    Route::get('thanks', [CartController::class, 'thanks'])->name('thanks');
+});
 
-        Route::get('cart',[CartController::class,'index'])->name('site.cart.index');
+//Tks
+Route::get('thanks', [CartController::class, 'thanks'])->name('site.cart.thanks');
 
-        //Login - Đăng nhập
+// Xác thực User (Login/Register)
+Route::get('login', [AuthController::class, 'loginUser'])->name('site.user.login');
+Route::post('login', [AuthController::class, 'dologin'])->name('site.user.dologin');
+Route::get('register', [UserController::class, 'register'])->name('site.user.register');
+Route::post('register', [UserController::class, 'doregister'])->name('site.user.doregister');
 
-        Route::get('login',[UserController::class,'index'])->name('site.user.login');
-//BackendAdmin-Quản lý admin
+// Các chức năng cần đăng nhập (User)
+Route::middleware(['auth'])->group(function () {
+    Route::get('ho-so', [UserController::class, 'profile'])->name('site.user.profile');
+    Route::put('ho-so/cap-nhat', [UserController::class, 'updateProfile'])->name('site.user.profile.update');
+    Route::get('logout', [AuthController::class, 'logout'])->name('site.user.logout');
+});
 
-    Route::prefix('admin')->group(function(){
-        Route::get('/',[DashboardController::class,'index'])->name('admin.dashboard');
+/*
+|--------------------------------------------------------------------------
+| BACKEND ROUTES (Giao diện quản trị)
+|--------------------------------------------------------------------------
+*/
 
-        Route::prefix('product')->group(function(){
-            Route::get('edit/{id}',[ProductAdminController::class,'edit'])->name('admin.product.edit');
-            Route::get('/trash',[ProductAdminController::class,'trash'])->name('product.trash');
-        });
-        Route::resource('product', ProductAdminController::class);
+// Auth Admin 
+Route::get('admin/login', [AuthController::class, 'loginAdmin'])->name('admin.login');
+Route::post('admin/login', [AuthController::class, 'dologin'])->name('admin.dologin');
 
-        Route::prefix('brand')->group(function(){
-            Route::get('edit/{id}',[BrandController::class,'edit'])->name('admin.brand.edit');
-            Route::get('/trash',[BrandController::class,'trash'])->name('brand.trash');
-        });
-        Route::resource('brand', BrandController::class);
+Route::prefix('admin')->as('admin.')->middleware('login-admin')->group(function () {
 
-        Route::prefix('cate')->group(function(){
-            Route::get('edit/{id}',[CategoriesController::class,'edit'])->name('cate.edit');
-            Route::get('/trash',[CategoriesController::class,'trash'])->name('cate.trash');
-        });
-        Route::resource('cate', CategoriesController::class);
+    // Dashboard
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-        Route::prefix('contact')->group(function(){
-            Route::get('edit/{id}',[ContactAdminController::class,'edit'])->name('contact.edit');
-            Route::get('/trash',[ContactAdminController::class,'trash'])->name('contact.trash');
-        });
-        Route::resource('contact', ContactAdminController::class);
-
-        Route::prefix('menu')->group(function(){
-            Route::get('edit/{id}',[MenuController::class,'edit'])->name('menu.edit');
-            Route::get('/trash',[MenuController::class,'trash'])->name('menu.trash');
-        });
-        Route::resource('menu', MenuController::class);
-
-        Route::prefix('order')->group(function(){
-            Route::get('edit/{id}',[OrderController::class,'edit'])->name('order.edit');
-            Route::get('/trash',[OrderController::class,'trash'])->name('order.trash');
-        });
-        Route::resource('order', OrderController::class);
-
-        Route::prefix('post')->group(function(){
-            Route::get('edit/{id}',[PostController::class,'edit'])->name('post.edit');
-            Route::get('/trash',[PostController::class,'trash'])->name('post.trash');
-        });
-        Route::resource('post', PostController::class);
-
-        Route::prefix('topic')->group(function(){
-            Route::get('edit/{id}',[TopicController::class,'edit'])->name('topic.edit');
-            Route::get('/trash',[TopicController::class,'trash'])->name('topic.trash');
-        });
-        Route::resource('topic', TopicController::class);
-
-        Route::prefix('user')->group(function(){
-            Route::get('edit/{id}',[UserAdminController::class,'edit'])->name('user.edit');
-            Route::get('/trash',[UserAdminController::class,'trash'])->name('user.trash');
-        });
-        Route::resource('user', UserAdminController::class);
-
-        Route::prefix('banner')->group(function(){
-            Route::get('edit/{id}',[BannerController::class,'edit'])->name('banner.edit');
-            Route::get('/trash',[BannerController::class,'trash'])->name('banner.trash');
-        });
-        Route::resource('banner', BannerController::class);
+    // Quản lý Sản phẩm (Product)
+    Route::prefix('product')->as('product.')->group(function () {
+        Route::get('status/{id}', [ProductAdminController::class, 'status'])->name('status');
+        Route::get('trash', [ProductAdminController::class, 'trash'])->name('trash');
+        Route::post('restore/{id}', [ProductAdminController::class, 'restore'])->name('restore');
+        Route::delete('force/{id}', [ProductAdminController::class, 'forceDelete'])->name('forceDelete');
     });
+    Route::resource('product', ProductAdminController::class)->except(['show']);
+
+    // Quản lý Thương hiệu (Brand)
+    Route::prefix('brand')->as('brand.')->group(function () {
+        Route::get('status/{id}', [BrandController::class, 'status'])->name('status');
+        Route::get('trash', [BrandController::class, 'trash'])->name('trash');
+        Route::post('restore/{id}', [BrandController::class, 'restore'])->name('restore');
+        Route::delete('force-delete/{id}', [BrandController::class, 'forceDelete'])->name('forceDelete');
+    });
+    Route::resource('brand', BrandController::class);
+
+    // Quản lý Danh mục (Category)
+    Route::prefix('cate')->as('cate.')->group(function () {
+        Route::get('status/{id}', [CategoriesController::class, 'status'])->name('status');
+        Route::get('trash', [CategoriesController::class, 'trash'])->name('trash');
+        Route::post('restore/{id}', [CategoriesController::class, 'restore'])->name('restore');
+        Route::delete('force/{id}', [CategoriesController::class, 'forceDelete'])->name('forceDelete');
+    });
+    Route::resource('cate', CategoriesController::class);
+
+    // Quản lý Banner
+    Route::prefix('banner')->as('banner.')->group(function () {
+        Route::get('status/{id}', [BannerController::class, 'status'])->name('status');
+        Route::get('trash', [BannerController::class, 'trash'])->name('trash');
+        Route::post('restore/{id}', [BannerController::class, 'restore'])->name('restore');
+        Route::delete('force-delete/{id}', [BannerController::class, 'forceDelete'])->name('forceDelete');
+    });
+    Route::resource('banner', BannerController::class);
+
+    // Quản lý Liên hệ (Contact)
+    Route::prefix('contact')->as('contact.')->group(function () {
+        Route::get('trash', [ContactAdminController::class, 'trash'])->name('trash');
+    });
+    Route::resource('contact', ContactAdminController::class);
+
+    // Quản lý Đơn hàng (Order)
+    Route::prefix('order')->as('order.')->group(function () {
+        Route::get('trash', [OrderController::class, 'trash'])->name('trash');
+    });
+    Route::resource('order', OrderController::class);
+
+    // Quản lý Bài viết (Post)
+    Route::prefix('post')->as('post.')->group(function () {
+        Route::get('trash', [PostController::class, 'trash'])->name('trash');
+    });
+    Route::resource('post', PostController::class);
+
+    // Quản lý Chủ đề (Topic)
+    Route::prefix('topic')->as('topic.')->group(function () {
+        Route::get('trash', [TopicController::class, 'trash'])->name('trash');
+    });
+    Route::resource('topic', TopicController::class);
+
+    // Quản lý Người dùng (User)
+    Route::prefix('user')->as('user.')->group(function () {
+        Route::get('trash', [UserAdminController::class, 'trash'])->name('trash');
+    });
+    Route::resource('user', UserAdminController::class);
+
+    // Quản lý Menu
+    Route::prefix('menu')->as('menu.')->group(function () {
+        Route::get('trash', [MenuController::class, 'trash'])->name('trash');
+    });
+    Route::resource('menu', MenuController::class);
+
+    // Logout
+    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+});

@@ -1,113 +1,104 @@
 <x-backend.layout>
     <x-slot:title>Banner</x-slot:title>
 
-    <div class="p-3 xl:p-6">
-        <div class="mt-1 mb-6 flex items-center justify-between">
-            <p class="text-xl font-bold uppercase">Quản lý banner</p>
-            <div>
-                <a href="{{ route('banner.create') }}" class="rounded-lg py-1 px-3 bg-[#059655] font-semibold capitalize text-white">
-                    <i class="fa-solid fa-plus mr-1"></i>Thêm mới banner
-                </a>
-                <a href="{{ route("banner.trash") }}" class="rounded-lg py-1 px-3 bg-red-500 font-semibold capitalize text-white"><i class="fa-solid fa-trash mr-1"></i>Thùng rác</a>
-            </div>
-        </div>
+    <div class="p-6">
+        <div class="grid grid-cols-12 gap-6">
 
-        <form method="GET" action="">
-            <div class="flex gap-3">
-                <div class="flex flex-3">
-                    <input
-                        type="text"
-                        name="name"
-                        placeholder="Search ten banner"
-                        class="w-full rounded-l-md bg-white px-4 py-2 text-black focus:outline-none"
-                        value="{{ request('name') }}"
-                    >
-                    <button class="rounded-r-md bg-orange-400 px-5 font-semibold text-black hover:bg-orange-500">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </button>
-                </div>
-                <div>
-                    <select name="position" class="w-full rounded-lg border bg-white px-4 py-2" onchange="this.form.submit()">
-                        <option value="">Position: All</option>
-                        <option value="slideshow" {{ request('position') == 'slideshow' ? 'selected' : '' }}>Slideshow</option>
-                        <option value="advertise" {{ request('position') == 'advertise' ? 'selected' : '' }}>Advertise</option>
-                    </select>
-                </div>
-                <div>
-                    <select name="status" class="w-full rounded-lg border bg-white px-4 py-2" onchange="this.form.submit()">
-                        <option value="">Trạng thái</option>
-                        <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>Hiện</option>
-                        <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Ẩn</option>
-                    </select>
-                </div>
-                <div class="h-6 self-center border-l border-black"></div>
-                <div>
-                    <select name="sort_by" class="w-full rounded-lg border bg-white px-4 py-2" onchange="this.form.submit()">
-                        <option value="">Sắp xếp</option>
-                        <option value="name_asc" {{ request('sort_by') == 'name_asc' ? 'selected' : '' }}>Tên tăng dần</option>
-                        <option value="name_desc" {{ request('sort_by') == 'name_desc' ? 'selected' : '' }}>Tên giảm dần</option>
-                        <option value="sort_order_asc" {{ request('sort_by') == 'sort_order_asc' ? 'selected' : '' }}>Sort Order Tăng</option>
-                        <option value="sort_order_desc" {{ request('sort_by') == 'sort_order_desc' ? 'selected' : '' }}>Sort Order Giảm</option>
-                    </select>
-                </div>
-                <a href="{{ route('banner.index') }}" class="self-center rounded-lg bg-white px-4 py-2">Reset</a>
+            <!-- LEFT: CREATE -->
+            <div class="col-span-4">
+                @include('layouts.backend.pages.banner.create')
             </div>
-        </form>
 
-        <table class="mx-auto mt-3 w-[99%] overflow-hidden rounded-lg border border-pink-500 bg-white border-collapse">
-            <thead>
-                <tr>
-                    <th class="px-3 py-1 text-center">ID</th>
-                    <th class="px-3 py-1 text-center">Tên Banner</th>
-                    <th class="px-3 py-1 text-center">Link</th>
-                    <th class="px-3 py-1 text-center">Sort Order</th>
-                    <th class="px-3 py-1 text-center">Position</th>
-                    <th class="px-3 py-1 text-center">Mô tả</th>
-                    <th class="px-3 py-1 text-left">Image</th>
-                    <th class="px-3 py-1 text-left">Trạng thái</th>
-                    <th class="px-3 py-1 text-left">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($banners as $banner)
-                    <tr class="border-t-3 border-gray-200 text-center hover:bg-gray-50">
-                        <td class="px-1 py-3">{{ $banner->id }}</td>
-                        <td class="px-1 py-3 font-semibold">{{ $banner->name }}</td>
-                        <td class="px-1 py-3">{{ $banner->link }}</td>
-                        <td class="px-1 py-3">{{ $banner->sort_order }}</td>
-                        <td class="px-1 py-3">{{ $banner->position }}</td>
-                        <td class="px-1 py-3">{{ $banner->description }}</td>
-                        <td class="w-[10%] px-1 py-3">
-                            @if ($banner->image)
-                                <img src="{{ $banner->image }}" alt="{{ $banner->name }}" class="h-14 w-24 rounded object-cover">
-                            @endif
-                        </td>
-                        <td class="px-1 py-3">{{ $banner->status }}</td>
-                        <td class="px-1 py-3 align-middle">
-                            <div class="flex flex-nowrap gap-2">
-                                <div class="rounded-lg p-3 text-sm shadow hover:bg-gray-100">
-                                    <a href="{{ route('banner.edit', $banner->id) }}"><i class="fa-solid fa-pen"></i><span class="ml-1 hidden xl:inline">Edit</span></a>
-                                </div>
-                                <form action="{{ route('banner.destroy', $banner->id) }}" method="post">
-                                    @method('DELETE')
-                                    @csrf
-                                    <div class="rounded-lg p-3 text-sm text-red-500 shadow hover:bg-gray-100">
-                                        <button type="submit"><i class="fa-solid fa-trash text-red-600"></i></button>
+            <!-- RIGHT: LIST -->
+            <div class="col-span-8 bg-white p-5 rounded-lg shadow">
+
+                {{-- FILTER --}}
+                @include('layouts.backend.pages.banner.filter')
+
+                {{-- TABLE --}}
+                <div class="overflow-x-auto">
+                    <table class="w-full border border-gray-200 rounded-lg overflow-hidden">
+
+                        <thead class="bg-gray-100 text-gray-700 text-sm">
+                            <tr>
+                                <th class="p-3 text-center">#</th>
+                                <th class="p-3 text-center">Hình</th>
+                                <th class="p-3 text-left">Tên</th>
+                                <th class="p-3 text-left">Link</th>
+                                <th class="p-3 text-center">Vị trí</th>
+                                {{-- <th class="p-3 text-center">Thứ tự</th> --}}
+                                <th class="p-3 text-center">Trạng thái</th>
+                                <th class="p-3 text-center">Chức năng</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                        @foreach($banners as $item)
+                            <tr class="border-t hover:bg-gray-50">
+
+                                <td class="p-3 text-center">{{ $item->id }}</td>
+
+                                <td class="p-3 text-center">
+                                    <img src="{{ $item->image ? asset('storage/banners/'.$item->image) : asset('images/no-image.png') }}"
+                                         class="w-12 h-12 object-cover rounded mx-auto">
+                                </td>
+
+                                <td class="p-3 font-medium">{{ $item->name }}</td>
+
+                                <td class="p-3 text-blue-500">
+                                    <a href="{{ $item->link }}" target="_blank">
+                                        {{ $item->link }}
+                                    </a>
+                                </td>
+
+                                <td class="p-3 text-center">
+                                    {{ $item->position ?? '—' }}
+                                </td>
+
+                                {{-- <td class="p-3 text-center">
+                                    {{ $item->sort_order }}
+                                </td> --}}
+
+                                <td class="p-3 text-center">
+                                    <a href="{{ route('admin.banner.status', $item->id) }}"
+                                       class="px-3 py-1 rounded text-white text-sm
+                                       {{ $item->status ? 'bg-green-500' : 'bg-gray-400' }}">
+                                        {{ $item->status ? 'ON' : 'OFF' }}
+                                    </a>
+                                </td>
+
+                                <td class="p-3">
+                                    <div class="flex justify-center gap-2">
+
+                                        <a href="{{ route('admin.banner.edit', $item->id) }}"
+                                           class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">
+                                            Edit
+                                        </a>
+
+                                        <form action="{{ route('admin.banner.destroy', $item->id) }}" method="POST"
+                                              onsubmit="return confirm('Đưa vào thùng rác?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">
+                                                Trash
+                                            </button>
+                                        </form>
+
                                     </div>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td class="p-6 text-center" colspan="9">Danh sách banner hiện trống</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+                                </td>
 
-        <div class="mt-4">
-            {{ $banners->links() }}
+                            </tr>
+                        @endforeach
+                        </tbody>
+
+                    </table>
+                </div>
+
+                <div class="mt-4">
+                    {{ $banners->links() }}
+                </div>
+
+            </div>
         </div>
     </div>
 </x-backend.layout>

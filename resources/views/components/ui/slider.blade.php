@@ -1,19 +1,56 @@
-<div class="relative max-w-250 h-175 mx-auto overflow-hidden flex justify-center">
-    <div class="mySlide">
-        <div class="text-sm absolute top-0 text-white">1 / 3</div>
-        <img src="https://media.gettyimages.com/id/458112117/photo/amazon-kindle-ebook-device.jpg?s=1024x1024&w=gi&k=20&c=OyghjJi274mQVSi4WBFfLPs2QguCB9LptnEFpe3TCro=" class="w-full object-contain h-full" alt="img1">
+
+<div class="relative max-w-6xl aspect-[16/5] mx-auto overflow-hidden rounded-lg shadow-lg">
+
+    <div class="mySlide absolute inset-0 opacity-100 z-10 transition-opacity duration-700">
+        <img src="{{ asset('storage/banners/banner2.jpg') }}"
+             class="w-full h-full object-cover"
+             alt="Banner 1">
     </div>
 
-    <div class="mySlide hidden">
-        <div class="text-sm absolute top-5 text-white">2 / 3</div>
-        <img src="https://media.gettyimages.com/id/495711594/photo/amazon-opens-first-brick-and-mortar-bookstore-in-seattle.jpg?s=1024x1024&w=gi&k=20&c=7I6KD5gKzbDC0rS-nSGQV0Zb83eE-pGahNs5KddrBQw=" class="w-full object-contain h-full" alt="img2">
+    <div class="mySlide absolute inset-0 opacity-0 z-0 transition-opacity duration-700">
+        <img src="{{ asset('storage/banners/banner1.jpg') }}"
+             class="w-full h-full object-cover"
+             alt="Banner 2">
     </div>
 
-    <div class="mySlide hidden">
-        <div class="text-sm absolute top-0 text-white">3 / 3</div>
-            <img src="https://media.gettyimages.com/id/497924214/photo/seattle-wa-online-giant-amazon-com-has-opened-its-first-brick-and-mortar-retail-bookstore-as.jpg?s=612x612&w=0&k=20&c=T24kqgR08HtoWfuNm1FGdonxnmBE0OQbLnW5QEG4MdI=" class="w-full object-contain h-full" alt="img3">
+    <div class="mySlide absolute inset-0 opacity-0 z-0 transition-opacity duration-700">
+        <img src="{{ asset('storage/banners/banner3.jpg') }}"
+             class="w-full h-full object-cover"
+             alt="Banner 3">
     </div>
 
-    <a class="prev cursor-pointer absolute left-0 top-1/2  text-2xl bg-white/30 p-3 backdrop-blur-md text-white rounded-full w-13 h-13 object-cover flex items-center justify-center" onclick="plusSlides(-1)">❮</a>
-    <a class="next cursor-pointer absolute right-0 top-1/2  text-2xl bg-white/30 p-3 backdrop-blur-md text-white rounded-full w-13 h-13 object-cover flex items-center justify-center" onclick="plusSlides(1)">❯</a>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+    const slides = document.querySelectorAll(".mySlide");
+    if (!slides.length) return;
+
+    let slideIndex = 0;
+
+    function showSlide(n) {
+        slideIndex = (n + slides.length) % slides.length;
+
+        slides.forEach((slide, i) => {
+            slide.classList.remove("opacity-100", "z-10");
+            slide.classList.add("opacity-0", "z-0");
+        });
+
+        slides[slideIndex].classList.add("opacity-100", "z-10");
+        slides[slideIndex].classList.remove("opacity-0", "z-0");
+    }
+
+    function nextSlide() {
+        showSlide(slideIndex + 1);
+    }
+
+    window.plusSlides = function (n) {
+        if (n > 0) nextSlide();
+        else showSlide(slideIndex - 1);
+    }
+
+    showSlide(0);
+    setInterval(nextSlide, 5000);
+    });
+    </script>

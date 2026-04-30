@@ -1,149 +1,96 @@
-<x-backend.layout>
-    <x-slot:title>Tạo Banner</x-slot:title>
+<div class="bg-white p-5 rounded-xl shadow h-full">
 
-    <div class="p-3 xl:p-6">
-        <div class="mb-6 flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-sm text-gray-500">
-                <a href="{{ route('banner.index') }}" class="transition hover:text-orange-500">
-                    <i class="fa-solid fa-arrow-left"></i>
-                </a>
-                <span>Banner</span>
-                <span>/</span>
-                <span>Tạo Banner</span>
-            </div>
-            <h1 class="text-2xl font-bold capitalize text-gray-800">Thêm banner mới</h1>
+    <h2 class="font-semibold mb-5 text-lg border-b pb-2">
+        {{ isset($banner) ? 'Cập nhật banner' : 'Thêm banner' }}
+    </h2>
+
+    <form action="{{ isset($banner) ? route('admin.banner.update', $banner->id) : route('admin.banner.store') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          class="space-y-4">
+
+        @csrf
+        @if(isset($banner))
+            @method('PUT')
+        @endif
+
+        <!-- NAME -->
+        <div>
+            <label class="text-sm">Tên banner</label>
+            <input type="text" name="name"
+                   value="{{ old('name', $banner->name ?? '') }}"
+                   class="w-full border rounded px-3 py-2">
         </div>
 
-        <form
-            method="POST"
-            action="{{ route('banner.store') }}"
-            enctype="multipart/form-data"
-            class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 xl:p-7"
-        >
-            @csrf
+        <!-- LINK -->
+        <div>
+            <label class="text-sm">Link</label>
+            <input type="text" name="link"
+                   value="{{ old('link', $banner->link ?? '') }}"
+                   class="w-full border rounded px-3 py-2">
+        </div>
 
-            <div class="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-                <div class="space-y-5">
-                    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                        <div class="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white text-center text-gray-400">
-                            <div>
-                                <i class="fa-solid fa-image text-5xl"></i>
-                                <p class="mt-3 text-sm font-medium">Preview image</p>
-                            </div>
-                        </div>
-                    </div>
+        <!-- POSITION -->
+        <div>
+            <label class="text-sm">Vị trí</label>
+            <input type="text" name="position"
+                   value="{{ old('position', $banner->position ?? '') }}"
+                   class="w-full border rounded px-3 py-2">
+        </div>
 
-                    <div>
-                        <label for="image" class="mb-2 block text-sm font-semibold text-gray-700">Tải ảnh</label>
-                        <input
-                            id="image"
-                            name="image"
-                            type="file"
-                            class="block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-100 file:px-4 file:py-2 file:font-medium file:text-orange-600 hover:file:bg-orange-200"
-                        >
-                    </div>
-                </div>
+        {{-- <div>
+            <label class="text-sm">Thứ tự</label>
+            <input type="number" name="sort_order"
+                   value="{{ old('sort_order', $banner->sort_order ?? 1) }}"
+                   class="w-full border rounded px-3 py-2">
+        </div> --}}
 
-                <div class="space-y-5">
-                    <div class="grid gap-5 md:grid-cols-2">
-                        <div>
-                            <label for="name" class="mb-2 block text-sm font-semibold text-gray-700">
-                                Tên Banner<span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="name"
-                                name="name"
-                                type="text"
-                                value="{{ old('name') }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="Điền tên banner"
-                            >
-                        </div>
+        <!-- IMAGE -->
+        <div>
+            <label class="text-sm">Hình ảnh</label>
+            <input type="file" name="image" class="w-full border p-2">
 
-                        <div>
-                            <label for="link" class="mb-2 block text-sm font-semibold text-gray-700">Link</label>
-                            <input
-                                id="link"
-                                name="link"
-                                type="text"
-                                value="{{ old('link') }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="/banner..."
-                            >
-                        </div>
-                    </div>
+            @if(isset($banner) && $banner->image)
+                <img src="{{ asset('storage/banners/'.$banner->image) }}"
+                     class="w-20 mt-2 rounded">
+            @endif
+        </div>
 
-                    <div class="grid gap-5 md:grid-cols-3">
-                        <div>
-                            <label for="sort_order" class="mb-2 block text-sm font-semibold text-gray-700">Sort Order</label>
-                            <input
-                                id="sort_order"
-                                name="sort_order"
-                                type="number"
-                                value="{{ old('sort_order', 1) }}"
-                                class="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                                placeholder="1"
-                            >
-                        </div>
+        <!-- DESCRIPTION -->
+        <div>
+            <label class="text-sm">Mô tả</label>
+            <textarea name="description"
+                      class="w-full border rounded px-3 py-2">{{ old('description', $banner->description ?? '') }}</textarea>
+        </div>
 
-                        <div>
-                            <label for="position" class="mb-2 block text-sm font-semibold text-gray-700">Position</label>
-                            <select
-                                id="position"
-                                name="position"
-                                class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                            >
-                                <option value="slideshow" {{ old('position', 'slideshow') == 'slideshow' ? 'selected' : '' }}>Slideshow</option>
-                                <option value="advertise" {{ old('position') == 'advertise' ? 'selected' : '' }}>Advertise</option>
-                            </select>
-                        </div>
+        <!-- STATUS -->
+        <div>
+            @php
+                $status = old('status', $banner->status ?? 1);
+            @endphp
 
-                        <div>
-                            <label class="mb-2 block text-sm font-semibold text-gray-700">Trạng thái</label>
-                            <label class="mt-3 inline-flex cursor-pointer items-center gap-3">
-                                <span class="relative inline-flex h-7 w-14 items-center rounded-full bg-emerald-500">
-                                    <input type="hidden" name="status" value="0">
-                                    <input
-                                        type="checkbox"
-                                        name="status"
-                                        value="1"
-                                        class="peer sr-only"
-                                        {{ old('status', 1) ? 'checked' : '' }}
-                                    >
-                                    <span class="absolute left-1 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-7"></span>
-                                </span>
-                                <span class="font-medium text-gray-700">Hiện</span>
-                            </label>
-                        </div>
-                    </div>
+            <select name="status" class="w-full border px-3 py-2 rounded">
+                <option value="1" {{ (string)$status === '1' ? 'selected' : '' }}>
+                    Hiển thị
+                </option>
 
-                    <div>
-                        <label for="description" class="mb-2 block text-sm font-semibold text-gray-700">Mô tả</label>
-                        <textarea
-                            id="description"
-                            name="description"
-                            rows="6"
-                            class="w-full rounded-2xl border border-gray-200 px-4 py-3 text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-                            placeholder="Mô tả ngắn về nội dung banner"
-                        >{{ old('description') }}</textarea>
-                    </div>
-                </div>
-            </div>
+                <option value="0" {{ (string)$status === '0' ? 'selected' : '' }}>
+                    Ẩn
+                </option>
+            </select>
+        </div>
 
-            <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-6">
-                <button
-                    type="submit"
-                    class="rounded-xl bg-orange-400 px-6 py-3 font-semibold text-white transition hover:bg-orange-500 capitalize"
-                >
-                    Thêm mới banner
-                </button>
-                <a
-                    href="{{ route('banner.index') }}"
-                    class="rounded-xl border border-gray-200 bg-white px-6 py-3 font-semibold text-gray-600 transition hover:bg-gray-50"
-                >
-                    Hủy bỏ
-                </a>
-            </div>
-        </form>
-    </div>
-</x-backend.layout>
+        <!-- BUTTON -->
+        <button class="w-full bg-green-600 text-white py-2 rounded">
+            {{ isset($banner) ? 'Cập nhật' : 'Thêm banner' }}
+        </button>
+
+        @if(isset($banner))
+            <a href="{{ route('admin.banner.index') }}"
+               class="block text-center mt-2 bg-gray-400 text-white py-2 rounded">
+                Hủy
+            </a>
+        @endif
+
+    </form>
+</div>
